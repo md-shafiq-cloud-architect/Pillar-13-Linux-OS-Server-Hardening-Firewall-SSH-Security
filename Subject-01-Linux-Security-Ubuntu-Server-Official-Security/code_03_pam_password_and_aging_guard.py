@@ -2,7 +2,8 @@
 # Keywords/Synonyms: common-password, minlen=8, chage -M 90, password aging
 # Cloud, Pillar & Subject: Linux/Multi-Cloud | Pillar-13 | Subject-01
 # Linked Notes: Subject-01 -> Notes [1]
-import os, json, logging
+import os, json, logging, boto3
+from moto import mock_aws
 from botocore.exceptions import ClientError
 
 logging.basicConfig(level=logging.INFO)
@@ -65,5 +66,8 @@ def cleanup_resources(ssm=None):
     return True
 
 if __name__ == "__main__":
-    print(enforce_guard(14, 90, 14))
-    cleanup_resources()
+    with mock_aws():
+        sts_client = boto3.client("sts", region_name="us-east-1")
+        ssm_client = boto3.client("ssm", region_name="us-east-1")
+        print(enforce_guard(*(14, 90, 14), sts_client=sts_client, ssm=ssm_client))
+        cleanup_resources(ssm=ssm_client)

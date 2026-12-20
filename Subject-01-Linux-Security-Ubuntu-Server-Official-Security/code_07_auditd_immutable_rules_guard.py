@@ -2,7 +2,8 @@
 # Keywords/Synonyms: auditd, augenrules, auditctl -e 2, identity sudoers watch, auid
 # Cloud, Pillar & Subject: Linux/Multi-Cloud | Pillar-13 | Subject-01
 # Linked Notes: Subject-01 -> Notes [4]
-import os, json, logging
+import os, json, logging, boto3
+from moto import mock_aws
 from botocore.exceptions import ClientError
 
 logging.basicConfig(level=logging.INFO)
@@ -66,5 +67,8 @@ def cleanup_resources(ssm=None):
     return True
 
 if __name__ == "__main__":
-    print(enforce_guard(2, ["/etc/passwd", "/etc/shadow", "/etc/sudoers"], "ROTATE"))
-    cleanup_resources()
+    with mock_aws():
+        sts_client = boto3.client("sts", region_name="us-east-1")
+        ssm_client = boto3.client("ssm", region_name="us-east-1")
+        print(enforce_guard(*(2, ["/etc/passwd", "/etc/shadow", "/etc/sudoers"], "ROTATE"), sts_client=sts_client, ssm=ssm_client))
+        cleanup_resources(ssm=ssm_client)

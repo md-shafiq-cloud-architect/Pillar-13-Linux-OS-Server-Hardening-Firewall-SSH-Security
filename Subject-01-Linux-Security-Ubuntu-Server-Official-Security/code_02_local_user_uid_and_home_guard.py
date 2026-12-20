@@ -2,7 +2,8 @@
 # Keywords/Synonyms: /etc/passwd UID 1000, DIR_MODE 0750, authorized_keys, deluser
 # Cloud, Pillar & Subject: Linux/Multi-Cloud | Pillar-13 | Subject-01
 # Linked Notes: Subject-01 -> Notes [1]
-import os, json, logging
+import os, json, logging, boto3
+from moto import mock_aws
 from botocore.exceptions import ClientError
 
 logging.basicConfig(level=logging.INFO)
@@ -67,5 +68,8 @@ def cleanup_resources(ssm=None):
     return True
 
 if __name__ == "__main__":
-    print(enforce_guard("adminops:x:1001:1001::/home/adminops:/bin/bash", "0750", False))
-    cleanup_resources()
+    with mock_aws():
+        sts_client = boto3.client("sts", region_name="us-east-1")
+        ssm_client = boto3.client("ssm", region_name="us-east-1")
+        print(enforce_guard(*("adminops:x:1001:1001::/home/adminops:/bin/bash", "0750", False), sts_client=sts_client, ssm=ssm_client))
+        cleanup_resources(ssm=ssm_client)
