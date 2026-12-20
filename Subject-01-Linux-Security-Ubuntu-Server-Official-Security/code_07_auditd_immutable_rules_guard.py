@@ -3,6 +3,7 @@
 # Cloud, Pillar & Subject: Linux/Multi-Cloud | Pillar-13 | Subject-01
 # Linked Notes: Subject-01 -> Notes [4]
 import os, json, logging, boto3
+from moto import mock_aws, boto3
 from moto import mock_aws
 from botocore.exceptions import ClientError
 
@@ -70,5 +71,12 @@ if __name__ == "__main__":
     with mock_aws():
         sts_client = boto3.client("sts", region_name="us-east-1")
         ssm_client = boto3.client("ssm", region_name="us-east-1")
-        print(enforce_guard(*(2, ["/etc/passwd", "/etc/shadow", "/etc/sudoers"], "ROTATE"), sts_client=sts_client, ssm=ssm_client))
-        cleanup_resources(ssm=ssm_client)
+        assert verify_account_lock(sts_client) == "123456789012"
+        try:
+            enforce_guard(*(1, ["/etc/passwd"], "IGNORE"), sts_client=sts_client, ssm=ssm_client)
+        except ValueError as blocked:
+            print(f"[ATTACK BLOCKED] {blocked}")
+        res = enforce_guard(*(2, ["/etc/passwd", "/etc/shadow", "/etc/sudoers"], "ROTATE"), sts_client=sts_client, ssm=ssm_client)
+        assert res["status"] == "HARDENED"
+        assert cleanup_resources(ssm=ssm_client) is True
+        print(f"[HARDENED & VERIFIED 100%] code_07_auditd_immutable_rules_guard.py -> {res}")

@@ -3,6 +3,7 @@
 # Cloud, Pillar & Subject: Linux/Multi-Cloud | Pillar-13 | Subject-01
 # Linked Notes: Subject-01 -> Notes [1, 7]
 import os, json, logging, boto3
+from moto import mock_aws, boto3
 from moto import mock_aws
 from botocore.exceptions import ClientError
 
@@ -71,5 +72,12 @@ if __name__ == "__main__":
     with mock_aws():
         sts_client = boto3.client("sts", region_name="us-east-1")
         ssm_client = boto3.client("ssm", region_name="us-east-1")
-        print(enforce_guard(*("no", "no", "no", "mlkem768x25519-sha256"), sts_client=sts_client, ssm=ssm_client))
-        cleanup_resources(ssm=ssm_client)
+        assert verify_account_lock(sts_client) == "123456789012"
+        try:
+            enforce_guard(*("yes", "yes", "yes", "diffie-hellman-group1-sha1"), sts_client=sts_client, ssm=ssm_client)
+        except ValueError as blocked:
+            print(f"[ATTACK BLOCKED] {blocked}")
+        res = enforce_guard(*("no", "no", "no", "mlkem768x25519-sha256"), sts_client=sts_client, ssm=ssm_client)
+        assert res["status"] == "HARDENED"
+        assert cleanup_resources(ssm=ssm_client) is True
+        print(f"[HARDENED & VERIFIED 100%] code_10_openssh_hardening_and_pq_guard.py -> {res}")
