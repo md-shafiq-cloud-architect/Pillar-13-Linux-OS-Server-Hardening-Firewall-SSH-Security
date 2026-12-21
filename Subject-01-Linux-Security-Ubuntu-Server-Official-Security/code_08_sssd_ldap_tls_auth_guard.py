@@ -3,8 +3,11 @@
 # Cloud, Pillar & Subject: Linux/Multi-Cloud | Pillar-13 | Subject-01
 # Linked Notes: Subject-01 -> Notes [5]
 import os, json, logging, boto3
-from moto import mock_aws, boto3
-from moto import mock_aws, boto3
+import boto3
+from moto import mock_aws
+import boto3
+from moto import mock_aws
+import boto3
 from moto import mock_aws
 from botocore.exceptions import ClientError
 
